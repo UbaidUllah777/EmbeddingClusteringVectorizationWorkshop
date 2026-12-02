@@ -4,15 +4,17 @@
 - **Student Number** 9110715
 - **Institution** Conestoga College
 
-[Working notebook](EmbeddingClusteringVectorizationWorkshop.ipynb) · [Dataset provenance and recovery](data/README.md)
+[Workshop notebook](EmbeddingClusteringVectorizationWorkshop.ipynb) · [Dataset provenance, terms, and checksums](data/README.md)
 
-## Dataset and use case
+## Objective and dataset
 
-Explore semantic word similarity and English literary vocabulary using Word2Vec and GloVe trained on the same three Jane Austen novels. The corpus contains the NLTK editions of *Emma*, *Persuasion*, and *Sense and Sensibility*. The original works are public domain in the United States and Canada. The dataset notes link to the source editions, explain the separate archive and trademark terms, and list the SHA-256 values for the three local files. [NLTK Gutenberg corpus](https://www.nltk.org/book/ch02.html) · [Project Gutenberg terms](https://www.gutenberg.org/policy/license)
+Explore literary vocabulary by comparing Word2Vec and GloVe trained on the same three Jane Austen novels. The corpus uses the NLTK Gutenberg editions of *Emma*, *Persuasion*, and *Sense and Sensibility*. The original novels are public domain in the United States and Canada. The provenance file identifies the exact NLTK archive and Project Gutenberg source editions and explains the separate terms for distribution under the Project Gutenberg trademark. [NLTK Gutenberg corpus](https://www.nltk.org/book/ch02.html) · [Project Gutenberg terms](https://www.gutenberg.org/policy/license)
 
-## Phase 2 results
+## Corpus preparation
 
-Character counts cover the complete source files. Sentence and token counts come from the bodies of the novels after removing the three verified opening title lines in memory.
+The notebook verifies each source file by SHA-256 and removes its checked opening title line in memory. English Punkt splits each novel into sentences, and the NLTK word tokenizer operates on each sentence. Normalization lowercases, applies Unicode NFC, standardizes apostrophes and hyphens, and removes empty or punctuation-only tokens. Numbers, stop words, and contraction fragments are retained. Both models use the same sentence boundaries and the same frequency filter.
+
+Character counts cover the full source files. Sentence and token counts start after the three title lines are excluded.
 
 | Novel | Characters | Raw sentences | Normalized sentences | Raw tokens | Retained tokens | Removed tokens | Unique normalized words |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -21,22 +23,18 @@ Character counts cover the complete source files. Sentence and token counts come
 | Sense and Sensibility | 673,022 | 4,833 | 4,833 | 141,431 | 120,451 | 20,980 | 6,626 |
 | **Combined** | **2,026,385** | **15,980** | **15,947** | **431,212** | **365,849** | **65,363** | **11,539** |
 
-All three files were present and nonempty. The title lines accounted for 104 characters and 23 separately counted tokens. Normalization removed 65,363 punctuation-only tokens (**15.16%** of the raw body tokens), mostly commas, periods, and semicolons. Thirty-three punctuation-only segments in *Emma* became empty. The checks reconciled every raw token and verified sentence and document boundaries.
+The three source files were present and nonempty. Header exclusions accounted for 104 characters and 23 separately counted tokens. The body filter removed **15.16%** of raw tokens and emptied 33 punctuation-only segments. The checks reconciled all retained and filtered tokens per novel. Lowercasing alone reduces the distinct vocabulary from 12,391 to 11,560 and full normalization leaves 11,539 types.
 
-The raw vocabulary had 12,391 types. Lowercasing alone would reduce that to 11,560 without removing occurrences. The normalized vocabulary contains 11,539 types.
+## Models and findings
 
-## Phase 3 embeddings
+A minimum frequency of 3 leaves **15,942 training sentences**, **358,141 tokens** (97.89% of normalized occurrences), and **5,408 vocabulary types**. The five sentences that became empty were dropped. Both models use the same filtered sentences, a maximum distance of five tokens, 50 embedding dimensions, 30 epochs, and seed 42. Distances are measured after frequency filtering.
 
-Both models train on the same **15,942 sentences**, **358,141 tokens**, and **5,408 vocabulary types**. The minimum frequency of 3 retains 97.89% of normalized token occurrences and removes five sentences that became empty. The context window is five tokens on each side of a center word, measured in the frequency-filtered sentences. Each model produces a **5,408 × 50** embedding matrix.
-
-| Model | Settings and objective | CPU fit time |
+| Model | Method and settings | Saved CPU fit time |
 |---|---|---:|
-| Word2Vec | Gensim 4.3.3 Skip-gram, 5 negative samples, 1 worker, 30 epochs, seed 42, fixed window, subsampling disabled | 83.41 s |
-| GloVe | NumPy 1.26.4, inverse-distance counts, weighted least squares on log counts, mini-batch AdaGrad with 4,096 pairs per batch, learning rate 0.05, x_max 100, alpha 0.75, 30 epochs, seed 42 | 72.75 s |
+| Word2Vec | Gensim 4.3.3 Skip-gram, 5 negative samples, 1 worker, fixed window, frequent-word subsampling disabled, learning rate from 0.025 to 0.0001 | 73.91 s |
+| GloVe | NumPy 1.26.4, inverse-distance counts, weighted least squares on log counts, mini-batch AdaGrad with 4,096 pairs per batch, initial learning rate 0.05, x_max 100, alpha 0.75 | 125.41 s |
 
-Word2Vec time excludes vocabulary construction. GloVe time excludes pair construction and includes epoch-end loss evaluations. The GloVe fit used **748,254 observed directed pairs** (2.5584% of the logical matrix). Its weighted mean squared error fell from **4.79635855** to **0.40571164**. The notebook includes the Matplotlib loss plot, the gradient check, and the full neighbor tables. [Gensim Word2Vec documentation](https://radimrehurek.com/gensim/models/word2vec.html) · [Original GloVe paper](https://aclanthology.org/D14-1162/)
-
-The terms `m.d` and `phoo` meet the frequency cutoff but only occur in singleton sentences. The two rows stay at initialization in each model and are excluded from both neighbor rankings. The remaining 5,406 rows have observed context and learned values.
+The **5,408 × 50** matrices contain finite, nonzero-norm rows. The two terms `m.d` and `phoo` have no observed positive context and stay at initialization for the returned embeddings. Rankings exclude both. GloVe used **748,254** observed directed pairs, or **2.5584%** of the logical co-occurrence matrix. Its weighted mean squared error decreased from **4.79635855** to **0.40571164** (**91.54%**). This measures improvement in reproducing observed log counts. The notebook saves the loss curve, gradient checks, and complete cosine comparison. Word2Vec fit time excludes vocabulary construction. GloVe fit time excludes pair construction and includes epoch-end loss evaluation. [Gensim Word2Vec documentation](https://radimrehurek.com/gensim/models/word2vec.html) · [Original GloVe paper](https://aclanthology.org/D14-1162/)
 
 | Query (frequency) | Top Word2Vec neighbor | Top GloVe neighbor |
 |---|---|---|
@@ -46,9 +44,9 @@ The terms `m.d` and `phoo` meet the frequency cutoff but only occur in singleton
 | `marriage` (106) | `engagement` (0.7264) | `conduct` (0.8965) |
 | `house` (329) | `rooms` (0.7153) | `subject` (0.9547) |
 
-The two top-five lists for each query had zero exact token matches in the saved run. These are preliminary observations from one author and three novels. The cosine scores express alignment in each model's embedding space. The corpus has no human similarity labels for these queries.
+The top-five lists had zero exact token overlap for each query. Word2Vec's `house → rooms` and GloVe's `house → room` still show a related association. Names, rare terms, function words, and retained markup such as `_he_` can influence the ranks. Cosine scores measure directional alignment in each model's own space. The corpus covers three novels by one author, and this comparison uses no human-labeled benchmark.
 
-## Project structure
+## Project files
 
 ```text
 EmbeddingClusteringVectorizationWorkshop.ipynb
@@ -64,34 +62,54 @@ data/
     austen-sense.txt
 ```
 
-## Run the notebook
+## Reproduce on Windows
 
-Use 64-bit CPython 3.12. The current project environment uses 3.12.10. On a fresh checkout, create the environment and register its kernel from the repository root in PowerShell. With the existing `.venv`, use its Python executable directly.
+Clone the [public repository](https://github.com/UbaidUllah777/EmbeddingClusteringVectorizationWorkshop) and run these PowerShell commands from the clone root. Use 64-bit CPython 3.12. The saved run used 3.12.10.
+
+### Create the virtual environment
+
+With a registered Python 3.12 installation, run:
 
 ```powershell
 py -3.12 -m venv .venv
+```
+
+If the Windows launcher has no Python 3.12, this alternative downloads the official 64-bit CPython 3.12.10 NuGet runtime, checks its SHA-256, and keeps it local to the checkout. Run the block once from a fresh clone. [Python on Windows](https://docs.python.org/3.12/using/windows.html#the-nuget-org-packages) · [Official NuGet package](https://www.nuget.org/packages/python/3.12.10)
+
+```powershell
+$workshopRuntime = New-Item -ItemType Directory -Force .python
+$workshopPackage = Join-Path $workshopRuntime.FullName 'python.3.12.10.nupkg'
+$workshopPythonHome = Join-Path $workshopRuntime.FullName 'python-3.12.10'
+Invoke-WebRequest -UseBasicParsing -Uri 'https://api.nuget.org/v3-flatcontainer/python/3.12.10/python.3.12.10.nupkg' -OutFile $workshopPackage
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $workshopPackage).Hash -ne '0EB85C2DFCCCCF1B17352DE4C397F69194035B7D37149EACC16F1147D93DE3B8') {
+    throw 'Unexpected CPython package checksum.'
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::ExtractToDirectory($workshopPackage, $workshopPythonHome)
+& (Join-Path $workshopPythonHome 'tools\python.exe') -m venv .venv
+```
+
+### Install dependencies and tokenizer data
+
+The three novels ship with the repository. The workflow needs only NLTK's `punkt_tab` resource, which it reads from `nltk_data/`. The original instructor notebook, Brown corpus, and pretrained Stanford GloVe vectors are optional tutorial materials outside the execution path. [NLTK data installation](https://www.nltk.org/data.html)
+
+```powershell
 $labPython = '.\.venv\Scripts\python.exe'
+& $labPython --version
 & $labPython -m pip install -r requirements.txt
 & $labPython -m pip check
 & $labPython -m ipykernel install --sys-prefix --name embedding-clustering-workshop --display-name 'Python 3.12 (.venv) - Embedding Workshop'
-```
-
-This Windows workspace uses the official NuGet CPython 3.12.10 interpreter under `.python\`. On a machine with that package expanded under `.python\python-3.12.10`, create the environment with `& .\.python\python-3.12.10\tools\python.exe -m venv .venv` in place of the `py` command. [Official Python runtime](https://www.nuget.org/packages/python/3.12.10)
-
-Install the English Punkt tables once if `nltk_data/tokenizers/punkt_tab/english/` is missing. The repository supplies the three corpus files. The notebook reads them from disk and can run offline after the tokenizer setup. [NLTK data installation guide](https://www.nltk.org/data.html)
-
-```powershell
-$labPython = '.\.venv\Scripts\python.exe'
 & $labPython -c "from pathlib import Path; import nltk; nltk.download('punkt_tab', download_dir=str(Path('nltk_data').resolve()), raise_on_error=True)"
 ```
 
-In VS Code, choose **Select Kernel → Python Environments → `.venv`** and run all cells from the repository root. To execute headlessly and save the generated outputs into the working notebook, run:
+### Execute and verify
+
+Use the following command to run every cell and save the results into the notebook. In VS Code, select the `.venv` interpreter as the notebook kernel. Launch VS Code from a terminal with `PYTHONHASHSEED` set to 42 to carry that setting into a new kernel.
 
 ```powershell
+$labPython = '.\.venv\Scripts\python.exe'
 $env:PYTHONHASHSEED = '42'
 & $labPython -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=embedding-clustering-workshop --ExecutePreprocessor.timeout=300 EmbeddingClusteringVectorizationWorkshop.ipynb
 ```
 
-## Instructor reference
-
-The original instructor notebook is kept locally as `EmbeddingClusteringVectorizationWorkshop_Fall2025.ipynb`. The working notebook summarizes the Part 1 demonstrations and retains the instructor's Part 2 instructions. The Austen workflow requires the English Punkt tables and the three local novels. The Brown corpus and pretrained Stanford GloVe files are used only by the original tutorial.
+A successful run verifies the corpus checksums, shared vocabulary, matrix shapes, finite values, co-occurrence examples, and GloVe gradients. Compare those results, the loss endpoints, and the ranked neighbors with the saved notebook. Allow for timing variation and small numeric differences on other systems. Cross-platform numerical equality has not been established.
