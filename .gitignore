@@ -1,0 +1,36 @@
+# Local Python and notebook state
+.venv/
+venv/
+/.python/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+/.phase1/
+
+# IDE settings, temporary files, and secrets
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local instructor reference and downloaded tutorial resources
+/EmbeddingClusteringVectorizationWorkshop_Fall2025.ipynb
+/nltk_data/
+/glove.6B.zip
+/glove.6B.50d.zip
+/glove.6B.50d/
+/glove.6B.50d.txt
+/saveModelSkipGram.bin
+/saveModelSkipGram.bin.*.npy

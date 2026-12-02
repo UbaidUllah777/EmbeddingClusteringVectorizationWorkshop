@@ -1,0 +1,4 @@
+# Keep the archived corpus bytes identical on every checkout.
+/data/corpus/*.txt -text
+# The archived text can include blank lines at the end of a novel.
+/data/corpus/*.txt whitespace=-blank-at-eof
