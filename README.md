@@ -2,7 +2,6 @@
 
 - **Student Name** Ubaid Ullah
 - **Student Number** 9110715
-- **Institution** Conestoga College
 
 [Workshop notebook](EmbeddingClusteringVectorizationWorkshop.ipynb) · [Dataset provenance, terms, and checksums](data/README.md)
 
